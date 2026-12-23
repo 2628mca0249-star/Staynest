@@ -1,4 +1,4 @@
-const { Pg, Room, Saved, Booking, Review, Complaint, nextId, clean, now } = require('../db');
+const { Pg, Room, Saved, Booking, Review, Complaint, Payment, nextId, clean, now } = require('../db');
 const { asyncRouter, HttpError, bad, requireAuth, str, isPhone, hydratePgs, ROOM_TYPES } = require('../util');
 
 const router = asyncRouter();
@@ -47,6 +47,7 @@ router.post('/bookings', async (req, res) => {
   if (!isPhone(phone)) throw bad('Enter a valid 10-digit mobile number.', { phone: 'invalid' });
   const message = String(req.body.message || '').trim().slice(0, 600);
   let room_type = null, move_in = null;
+  let payment_status = 'unpaid', payment_amount = 0, payment_ref = '';
   if (kind === 'booking') {
     room_type = req.body.room_type;
     if (!ROOM_TYPES.includes(room_type)) throw bad('Choose a room type.', { room_type: 'required' });
@@ -57,10 +58,55 @@ router.post('/bookings', async (req, res) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(move_in) || move_in < new Date().toISOString().slice(0, 10)) throw bad('Pick a move-in date from today onwards.', { move_in: 'invalid' });
     const dup = await Booking.exists({ user_id: req.user.id, pg_id: pg.id, kind: 'booking', status: { $in: ['pending', 'approved'] } });
     if (dup) throw new HttpError(409, 'You already have an active booking request for this PG.');
+    if (req.body.payment_status === 'paid') {
+      payment_status = 'paid';
+      payment_amount = Math.max(0, Math.min(100000, Math.round(Number(req.body.payment_amount) || 0)));
+      payment_ref = String(req.body.payment_ref || `DEMO-${Date.now()}`).trim().slice(0, 60);
+    }
   } else if (message.length < 3) throw bad('Write a short message for the owner.', { message: 'required' });
   const id = await nextId('bookings');
-  await Booking.create({ id, user_id: req.user.id, pg_id: pg.id, kind, room_type, move_in, name, phone, message });
+  await Booking.create({ id, user_id: req.user.id, pg_id: pg.id, kind, room_type, move_in, name, phone, message, payment_status, payment_amount, payment_ref });
+  if (kind === 'booking' && payment_status === 'paid' && payment_amount > 0) {
+    const payId = await nextId('payments');
+    await Payment.create({ id: payId, booking_id: id, user_id: req.user.id, pg_id: pg.id, owner_id: pg.owner_id, room_type, amount: payment_amount, ref: payment_ref, note: 'Booking token (Demo)' });
+  }
   res.status(201).json({ id });
+});
+
+router.patch('/bookings/:id(\\d+)/pay', async (req, res) => {
+  const b = await Booking.findOne({ id: +req.params.id, user_id: req.user.id, kind: 'booking' }).lean();
+  if (!b) throw new HttpError(404, 'Booking not found.');
+  if (b.status !== 'approved') throw bad('Demo QR payment is available only after the owner approves your booking.');
+  const pg = await Pg.findOne({ id: b.pg_id }).lean();
+  if (!pg) throw new HttpError(404, 'PG not found.');
+  const amount = Math.max(1, Math.min(100000, Math.round(Number(req.body.amount) || 1000)));
+  const note = String(req.body.note || 'Monthly rent / token (Demo)').trim().slice(0, 80);
+  const ref = String(req.body.ref || `DEMO-UPI-${Date.now().toString().slice(-6)}`).trim().slice(0, 60);
+  const totalPaid = (b.payment_amount || 0) + amount;
+  const payId = await nextId('payments');
+  await Promise.all([
+    Payment.create({ id: payId, booking_id: b.id, user_id: req.user.id, pg_id: b.pg_id, owner_id: pg.owner_id, room_type: b.room_type, amount, ref, note }),
+    Booking.updateOne({ id: b.id }, { payment_status: 'paid', payment_amount: totalPaid, payment_ref: ref, updated_at: now() }),
+  ]);
+  res.json({ ok: true, payment_status: 'paid', payment_amount: totalPaid, payment_ref: ref, payment_id: payId });
+});
+
+router.get('/payments', async (req, res) => {
+  const [payRows, paidBookings] = await Promise.all([
+    Payment.find({ user_id: req.user.id }).lean(),
+    Booking.find({ user_id: req.user.id, payment_status: 'paid' }).lean(),
+  ]);
+  const seenBookings = new Set(payRows.map((p) => p.booking_id));
+  const legacy = paidBookings
+    .filter((b) => !seenBookings.has(b.id) && b.payment_amount > 0)
+    .map((b) => ({
+      id: `b-${b.id}`, booking_id: b.id, user_id: b.user_id, pg_id: b.pg_id, room_type: b.room_type,
+      amount: b.payment_amount, ref: b.payment_ref || `DEMO-BK-${b.id}`, note: 'Booking token (Demo)',
+      created_at: b.updated_at || b.created_at,
+    }));
+  const rows = [...payRows, ...legacy].sort(byNewest);
+  const pgs = await pgMap(rows.map((p) => p.pg_id));
+  res.json({ items: rows.map((p) => ({ ...clean(p), pg_name: (pgs.get(p.pg_id) || {}).name || 'PG', pg_city: (pgs.get(p.pg_id) || {}).city || '' })) });
 });
 
 router.patch('/bookings/:id(\\d+)/cancel', async (req, res) => {

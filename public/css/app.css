@@ -403,3 +403,11 @@ details.faq p{padding-bottom:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .footer a.brand{display:inline-flex;padding:0}
 #panel>h3{margin:24px 0 14px}
+.map-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+.map-frame{width:100%;height:300px;border:0;display:block;background:var(--paper-2)}
+.map-foot{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.map-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qr-box{background:var(--paper);border:1px dashed var(--gold-d);border-radius:var(--r-m);padding:16px;margin:14px 0;text-align:center}
+.qr-img{width:176px;height:176px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:6px;margin:10px auto;display:block}
+.qr-meta{font-family:var(--font-m);font-size:.78rem;color:var(--navy);margin:4px 0 10px}
+.pay-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--sage-l);color:var(--sage-d)}

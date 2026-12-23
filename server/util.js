@@ -93,7 +93,7 @@ async function hydratePgs(rows, userId) {
     const rs = rooms.filter((x) => x.pg_id === r.id).sort((a, b) => b.price - a.price).map(({ type, price, available }) => ({ type, price, available }));
     const st = stats.find((s) => s._id === r.id);
     return {
-      id: r.id, owner_id: r.owner_id, name: r.name, city: r.city, area: r.area, address: r.address, gender: r.gender,
+      id: r.id, owner_id: r.owner_id, name: r.name, city: r.city, area: r.area, address: r.address, lat: r.lat ?? null, lng: r.lng ?? null, gender: r.gender,
       description: r.description, facilities: r.facilities || [], image: r.image, gallery: r.gallery || [],
       deposit: r.deposit, rules: r.rules || [], active: !!r.active, created_at: clean({ d: r.created_at }).d,
       rooms: rs, rent: rs.length ? Math.min(...rs.map((x) => x.price)) : 0,

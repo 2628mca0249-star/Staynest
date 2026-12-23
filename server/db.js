@@ -3,6 +3,7 @@
 
 const path = require('path');
 const fs = require('fs');
+const dns = require('dns');
 
 // Load .env file
 try {
@@ -103,6 +104,8 @@ const Pg = mk('Pg', {
   city: { type: String, required: true },
   area: { type: String, required: true },
   address: { type: String, required: true },
+  lat: { type: Number, default: null },
+  lng: { type: Number, default: null },
   gender: {
     type: String,
     enum: ['Boys', 'Girls', 'Co-ed'],
@@ -164,6 +167,13 @@ const Booking = mk('Booking', {
     enum: ['pending', 'approved', 'rejected', 'cancelled'],
     default: 'pending'
   },
+  payment_status: {
+    type: String,
+    enum: ['unpaid', 'paid'],
+    default: 'unpaid'
+  },
+  payment_amount: { type: Number, default: 0 },
+  payment_ref: { type: String, default: '' },
   owner_note: { type: String, default: '' },
   created_at: TS,
   updated_at: TS
@@ -217,6 +227,24 @@ const Contact = mk('Contact', {
   message: String,
   created_at: TS
 });
+
+// Demo Payment history model
+const Payment = mk('Payment', {
+  id: ID,
+  booking_id: REF,
+  user_id: REF,
+  pg_id: REF,
+  owner_id: REF,
+  room_type: String,
+  amount: { type: Number, required: true, min: 1 },
+  ref: { type: String, required: true },
+  note: { type: String, default: 'Booking token (Demo)' },
+  created_at: TS
+}, [
+  [{ user_id: 1 }],
+  [{ owner_id: 1 }],
+  [{ booking_id: 1 }]
+]);
 
 // Format dates
 const fmtDate = (d) =>
@@ -282,6 +310,10 @@ function connect() {
         'Connecting to MongoDB host:',
         parsed.hostname
       );
+
+      if (parsed.protocol === 'mongodb+srv:') {
+        try { dns.setServers(['8.8.8.8', '1.1.1.1']); } catch (_) {}
+      }
 
       try {
         // Connect to MongoDB Atlas or local MongoDB
@@ -349,5 +381,6 @@ module.exports = {
   Booking,
   Review,
   Complaint,
-  Contact
+  Contact,
+  Payment
 };

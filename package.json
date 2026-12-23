@@ -19,7 +19,8 @@
     "express-rate-limit": "^7.4.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.24.9"
+    "mongoose": "^8.24.9",
+    "qrcode": "^1.5.4"
   },
   "optionalDependencies": {
     "mongodb-memory-server": "^10.4.3"

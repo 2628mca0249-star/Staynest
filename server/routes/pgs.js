@@ -99,9 +99,17 @@ function parsePgBody(b) {
   if (!rooms.length) throw bad('Add at least one room type with its rent.', { rooms: 'required' });
   const image = String(b.image || '').trim();
   if (image && !/^(https?:\/\/|\/img\/)/i.test(image)) throw bad('Image must be an http(s) URL.', { image: 'invalid' });
+  const parseCoord = (v, min, max, field) => {
+    if (v === undefined || v === null || String(v).trim() === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < min || n > max) throw bad(`Enter a valid ${field}.`, { [field]: 'invalid' });
+    return Number(n.toFixed(6));
+  };
   return {
     name: str(b.name, { min: 3, max: 80, field: 'name' }), city: str(b.city, { max: 60, field: 'city' }), area: str(b.area, { max: 80, field: 'area' }),
-    address: str(b.address, { min: 5, max: 200, field: 'address' }), gender,
+    address: str(b.address, { min: 5, max: 200, field: 'address' }),
+    lat: parseCoord(b.lat, -90, 90, 'lat'), lng: parseCoord(b.lng, -180, 180, 'lng'),
+    gender,
     description: str(b.description, { min: 20, max: 1500, field: 'description' }), facilities, rooms,
     deposit: Math.max(0, int(b.deposit, 0)), image,
     rules: (Array.isArray(b.rules) ? b.rules : String(b.rules || '').split('\n')).map((s) => String(s).trim()).filter(Boolean).slice(0, 10),
@@ -119,7 +127,7 @@ router.post('/', requireAuth, requireOwner, async (req, res) => {
   const id = await nextId('pgs');
   const slug = `${d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id}`;
   await Pg.create({
-    id, owner_id: req.user.id, name: d.name, city: d.city, area: d.area, address: d.address, gender: d.gender, description: d.description,
+    id, owner_id: req.user.id, name: d.name, city: d.city, area: d.area, address: d.address, lat: d.lat, lng: d.lng, gender: d.gender, description: d.description,
     facilities: d.facilities, deposit: d.deposit, rules: d.rules, active: !!d.active,
     image: d.image || `/img/room/${slug}-0.svg`,
     gallery: d.image ? [d.image] : [0, 1, 2, 3, 4].map((n) => `/img/room/${slug}-${n}.svg`),
@@ -138,7 +146,7 @@ router.put('/:id(\\d+)', requireAuth, requireOwner, async (req, res) => {
   const row = await ownPg(req);
   const d = parsePgBody(req.body);
   await Pg.updateOne({ id: row.id }, {
-    name: d.name, city: d.city, area: d.area, address: d.address, gender: d.gender, description: d.description, facilities: d.facilities,
+    name: d.name, city: d.city, area: d.area, address: d.address, lat: d.lat, lng: d.lng, gender: d.gender, description: d.description, facilities: d.facilities,
     image: d.image || row.image, deposit: d.deposit, rules: d.rules, active: !!d.active,
   });
   await saveRooms(row.id, d.rooms);

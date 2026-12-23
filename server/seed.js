@@ -2,40 +2,40 @@ const bcrypt = require('bcryptjs');
 const { connect, disconnect, nextId, Counter, User, Pg, Room, Saved, Booking, Review, Complaint, Contact } = require('./db');
 
 const PGS = [
-  { name: 'Marigold Nest PG', city: 'Bengaluru', area: 'Koramangala', address: '12th Cross, Koramangala 4th Block, Bengaluru', gender: 'Girls', deposit: 15000, owner: 0,
+  { name: 'Marigold Nest PG', city: 'Bengaluru', area: 'Koramangala', address: '12th Cross, Koramangala 4th Block, Bengaluru', lat: 12.9352, lng: 77.6245, gender: 'Girls', deposit: 15000, owner: 0,
     rooms: { Single: [12500, 2], Double: [9500, 5], Triple: [7500, 0] }, facilities: ['wifi', 'food', 'laundry', 'security', 'power backup'],
     description: 'A sunlit PG two minutes from the metro, popular with working women and postgrad students. Home-style meals twice a day and a rooftop common area.', rules: ['Gate closes at 10:30 PM', 'No overnight guests', 'Visitors allowed in common area till 8 PM'] },
-  { name: 'Blue Trunk Boys PG', city: 'Pune', area: 'Kothrud', address: 'Paud Road, Kothrud, Pune', gender: 'Boys', deposit: 10000, owner: 1,
+  { name: 'Blue Trunk Boys PG', city: 'Pune', area: 'Kothrud', address: 'Paud Road, Kothrud, Pune', lat: 18.5074, lng: 73.8077, gender: 'Boys', deposit: 10000, owner: 1,
     rooms: { Single: [10000, 1], Double: [7000, 3], Triple: [5500, 4] }, facilities: ['wifi', 'food', 'parking', 'power backup'],
     description: 'Budget-friendly PG close to two engineering colleges, with a study room and 24/7 power backup for exam season.', rules: ['Quiet hours 11 PM – 6 AM', 'No smoking on premises'] },
-  { name: 'Sage & Spice Co-living', city: 'Bengaluru', area: 'HSR Layout', address: '27th Main, HSR Layout Sector 2, Bengaluru', gender: 'Co-ed', deposit: 25000, owner: 0,
+  { name: 'Sage & Spice Co-living', city: 'Bengaluru', area: 'HSR Layout', address: '27th Main, HSR Layout Sector 2, Bengaluru', lat: 12.9116, lng: 77.6389, gender: 'Co-ed', deposit: 25000, owner: 0,
     rooms: { Single: [15000, 3], Double: [11000, 2] }, facilities: ['wifi', 'food', 'ac', 'laundry', 'security', 'gym', 'power backup'],
     description: 'A modern co-living space with AC rooms, a small gym and a weekend community breakfast. Popular with young professionals.', rules: ['Separate floors for men and women', 'Guests need prior registration'] },
-  { name: 'Riverside Girls Hostel', city: 'Mumbai', area: 'Andheri West', address: 'Veera Desai Road, Andheri West, Mumbai', gender: 'Girls', deposit: 20000, owner: 1,
+  { name: 'Riverside Girls Hostel', city: 'Mumbai', area: 'Andheri West', address: 'Veera Desai Road, Andheri West, Mumbai', lat: 19.1363, lng: 72.8277, gender: 'Girls', deposit: 20000, owner: 1,
     rooms: { Single: [18000, 0], Double: [13500, 1], Triple: [10500, 6] }, facilities: ['wifi', 'food', 'security', 'laundry'],
     description: 'Well-secured hostel with CCTV and a warden on every floor. Five-minute walk to Andheri station.', rules: ['Biometric entry', 'Curfew 10 PM'] },
-  { name: 'Campus Corner PG', city: 'Indore', area: 'Vijay Nagar', address: 'Near IET-DAVV, Vijay Nagar, Indore', gender: 'Boys', deposit: 6000, owner: 1,
+  { name: 'Campus Corner PG', city: 'Indore', area: 'Vijay Nagar', address: 'Near IET-DAVV, Vijay Nagar, Indore', lat: 22.6812, lng: 75.8798, gender: 'Boys', deposit: 6000, owner: 1,
     rooms: { Double: [6000, 8], Triple: [4800, 5] }, facilities: ['wifi', 'food', 'parking'],
     description: 'No-frills PG right opposite campus, favoured by first-year students for the price and the mess food.', rules: ['Mess timings fixed', 'Rent due by the 5th'] },
-  { name: 'Harbour View Co-living', city: 'Chennai', area: 'Adyar', address: 'Gandhi Nagar Main Road, Adyar, Chennai', gender: 'Co-ed', deposit: 18000, owner: 0,
+  { name: 'Harbour View Co-living', city: 'Chennai', area: 'Adyar', address: 'Gandhi Nagar Main Road, Adyar, Chennai', lat: 13.0067, lng: 80.2565, gender: 'Co-ed', deposit: 18000, owner: 0,
     rooms: { Single: [13800, 4], Double: [10200, 3] }, facilities: ['wifi', 'food', 'ac', 'security', 'laundry'],
     description: 'Quiet, tree-lined street stay with a strong focus on food quality — a resident chef runs the kitchen.', rules: ['Guests till 9 PM', 'Weekly housekeeping'] },
-  { name: 'Scholars Den', city: 'Delhi', area: 'Mukherjee Nagar', address: 'Gali 4, Mukherjee Nagar, Delhi', gender: 'Boys', deposit: 8000, owner: 1,
+  { name: 'Scholars Den', city: 'Delhi', area: 'Mukherjee Nagar', address: 'Gali 4, Mukherjee Nagar, Delhi', lat: 28.7076, lng: 77.2111, gender: 'Boys', deposit: 8000, owner: 1,
     rooms: { Single: [9000, 2], Double: [6500, 6], Triple: [5000, 3] }, facilities: ['wifi', 'food', 'power backup', 'security'],
     description: 'Built for competitive-exam aspirants: silent reading hall open 24 hours, tiffin-style meals and a library partner nearby.', rules: ['Silence in study hall', 'No loud music'] },
-  { name: 'Lotus Ladies PG', city: 'Hyderabad', area: 'Madhapur', address: 'Ayyappa Society, Madhapur, Hyderabad', gender: 'Girls', deposit: 12000, owner: 0,
+  { name: 'Lotus Ladies PG', city: 'Hyderabad', area: 'Madhapur', address: 'Ayyappa Society, Madhapur, Hyderabad', lat: 17.4486, lng: 78.3908, gender: 'Girls', deposit: 12000, owner: 0,
     rooms: { Single: [11000, 2], Double: [8200, 4], Triple: [6400, 2] }, facilities: ['wifi', 'food', 'ac', 'laundry', 'security'],
     description: 'Safe, homely PG a short walk from HITEC City, with CCTV, a lady warden and healthy South-Indian meals.', rules: ['Curfew 10:30 PM', 'ID proof mandatory'] },
-  { name: 'The Study Loft', city: 'Kolkata', area: 'Salt Lake', address: 'Sector V, Salt Lake, Kolkata', gender: 'Co-ed', deposit: 9000, owner: 1,
+  { name: 'The Study Loft', city: 'Kolkata', area: 'Salt Lake', address: 'Sector V, Salt Lake, Kolkata', lat: 22.5735, lng: 88.4331, gender: 'Co-ed', deposit: 9000, owner: 1,
     rooms: { Single: [8800, 3], Double: [6200, 5] }, facilities: ['wifi', 'food', 'power backup', 'laundry'],
     description: 'Bright co-living lofts with reading nooks, close to IT offices and universities. Bengali home cooking on weekdays.', rules: ['Registered guests only', 'Quiet hours after 11 PM'] },
-  { name: 'Orchid Heights PG', city: 'Pune', area: 'Viman Nagar', address: 'Lane 6, Viman Nagar, Pune', gender: 'Girls', deposit: 14000, owner: 0,
+  { name: 'Orchid Heights PG', city: 'Pune', area: 'Viman Nagar', address: 'Lane 6, Viman Nagar, Pune', lat: 18.5679, lng: 73.9143, gender: 'Girls', deposit: 14000, owner: 0,
     rooms: { Single: [12000, 1], Double: [8800, 3] }, facilities: ['wifi', 'food', 'ac', 'security', 'parking', 'gym'],
     description: 'Premium girls PG with AC rooms, a small gym and an in-house cafe. Walking distance to the airport road bus hub.', rules: ['Curfew 11 PM', 'No cooking in rooms'] },
-  { name: 'Urban Bunk Hostel', city: 'Mumbai', area: 'Powai', address: 'Hiranandani Gardens, Powai, Mumbai', gender: 'Boys', deposit: 15000, owner: 1,
+  { name: 'Urban Bunk Hostel', city: 'Mumbai', area: 'Powai', address: 'Hiranandani Gardens, Powai, Mumbai', lat: 19.1197, lng: 72.9051, gender: 'Boys', deposit: 15000, owner: 1,
     rooms: { Double: [11500, 3], Triple: [8900, 5] }, facilities: ['wifi', 'food', 'ac', 'laundry', 'parking'],
     description: 'Clean, well-run hostel five minutes from IIT Bombay with high-speed fibre and a common TV lounge.', rules: ['No alcohol', 'Rent due on the 1st'] },
-  { name: 'Green Gate PG', city: 'Indore', area: 'Bhawarkuan', address: 'Near Bhawarkuan Square, Indore', gender: 'Co-ed', deposit: 5000, owner: 1,
+  { name: 'Green Gate PG', city: 'Indore', area: 'Bhawarkuan', address: 'Near Bhawarkuan Square, Indore', lat: 22.6926, lng: 75.8676, gender: 'Co-ed', deposit: 5000, owner: 1,
     rooms: { Single: [7000, 2], Double: [5200, 6], Triple: [4200, 4] }, facilities: ['wifi', 'food', 'security', 'parking'],
     description: 'Affordable co-ed PG with separate wings, popular among coaching-institute students. Tiffin and mess both available.', rules: ['Separate wings', 'Gate closes at 10 PM'] },
 ];
@@ -53,7 +53,14 @@ async function seed({ reset = false } = {}) {
   if (reset) {
     await Promise.all([Complaint, Booking, Review, Saved, Room, Pg, User, Counter, Contact].map((M) => M.deleteMany({})));
   }
-  if (await User.countDocuments() > 0) return false;
+  if (await User.countDocuments() > 0) {
+    // Backfill coordinates for already-seeded PGs if missing
+    await Promise.all(PGS.map((p) => Pg.updateOne(
+      { name: p.name, $or: [{ lat: null }, { lat: { $exists: false } }] },
+      { $set: { lat: p.lat, lng: p.lng } }
+    )));
+    return false;
+  }
 
   const hash = (p) => bcrypt.hashSync(p, 10);
   const addUser = async (name, email, phone, pw, role, city) => {
@@ -74,7 +81,7 @@ async function seed({ reset = false } = {}) {
     const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const pgId = await nextId('pgs');
     await Pg.create({
-      id: pgId, owner_id: owners[p.owner], name: p.name, city: p.city, area: p.area, address: p.address, gender: p.gender,
+      id: pgId, owner_id: owners[p.owner], name: p.name, city: p.city, area: p.area, address: p.address, lat: p.lat, lng: p.lng, gender: p.gender,
       description: p.description, facilities: p.facilities, image: `/img/room/${slug}-0.svg`,
       gallery: [0, 1, 2, 3, 4].map((n) => `/img/room/${slug}-${n}.svg`), deposit: p.deposit, rules: p.rules,
       created_at: new Date(Date.UTC(2026, 0, 1 + i, 9)), // stable, increasing order like the old autoincrement ids

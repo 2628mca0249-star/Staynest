@@ -1,4 +1,4 @@
-const { Pg, Room, Booking, Complaint, Review, User, clean, now } = require('../db');
+const { Pg, Room, Booking, Complaint, Review, User, Payment, clean, now } = require('../db');
 const { asyncRouter, round1, HttpError, bad, requireAuth, requireOwner, hydratePgs } = require('../util');
 
 const router = asyncRouter();
@@ -51,6 +51,35 @@ router.patch('/bookings/:id(\\d+)', async (req, res) => {
     }
   }
   res.json({ ok: true });
+});
+
+router.get('/payments', async (req, res) => {
+  const pgs = await Pg.find({ owner_id: req.user.id }).lean();
+  const pgIds = pgs.map((p) => p.id);
+  const [payRows, paidBookings] = await Promise.all([
+    Payment.find({ owner_id: req.user.id }).lean(),
+    Booking.find({ pg_id: { $in: pgIds }, payment_status: 'paid' }).lean(),
+  ]);
+  const seenBookings = new Set(payRows.map((p) => p.booking_id));
+  const legacy = paidBookings
+    .filter((b) => !seenBookings.has(b.id) && b.payment_amount > 0)
+    .map((b) => ({
+      id: `b-${b.id}`, booking_id: b.id, user_id: b.user_id, pg_id: b.pg_id, owner_id: req.user.id,
+      room_type: b.room_type, amount: b.payment_amount, ref: b.payment_ref || `DEMO-BK-${b.id}`,
+      note: 'Booking token (Demo)', created_at: b.updated_at || b.created_at,
+    }));
+  const rows = [...payRows, ...legacy].sort(byNewest);
+  const users = await User.find({ id: { $in: [...new Set(rows.map((p) => p.user_id))] } }).lean();
+  const total = rows.reduce((a, p) => a + (p.amount || 0), 0);
+  res.json({
+    total,
+    items: rows.map((p) => ({
+      ...clean(p),
+      pg_name: (pgs.find((g) => g.id === p.pg_id) || {}).name || 'PG',
+      user_name: (users.find((u) => u.id === p.user_id) || {}).name || 'Student',
+      user_email: (users.find((u) => u.id === p.user_id) || {}).email || '',
+    })),
+  });
 });
 
 router.get('/complaints', async (req, res) => {

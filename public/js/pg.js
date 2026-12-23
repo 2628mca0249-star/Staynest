@@ -37,7 +37,7 @@
 
     <div class="detail-grid">
       <div>
-        <nav class="subnav" aria-label="Sections"><a href="#about">About</a><a href="#facilities">Facilities</a><a href="#rooms">Rooms &amp; rent</a><a href="#rules">House rules</a><a href="#reviews">Reviews (${pg.reviews_count})</a></nav>
+        <nav class="subnav" aria-label="Sections"><a href="#about">About</a><a href="#facilities">Facilities</a><a href="#rooms">Rooms &amp; rent</a><a href="#rules">House rules</a><a href="#location">Location &amp; map</a><a href="#reviews">Reviews (${pg.reviews_count})</a></nav>
 
         <div class="sec" id="about"><h2>About this PG</h2><p style="color:var(--ink);font-size:1.02rem">${esc(pg.description)}</p>
           <p>Managed by <b style="color:var(--navy)">${esc(pg.owner.name)}</b> · on StayNest since ${esc(pg.owner.since)}.</p></div>
@@ -51,6 +51,21 @@
 
         <div class="sec" id="rules"><h2>House rules</h2>
           ${pg.rules.length ? `<ul class="rules">${pg.rules.map((r) => `<li>${icon('info')}<span>${esc(r)}</span></li>`).join('')}</ul>` : '<p>No specific rules listed.</p>'}</div>
+
+        <div class="sec" id="location"><h2>Location &amp; directions</h2>
+          <p class="muted" style="margin:-6px 0 14px">${esc(pg.address)}, ${esc(pg.area)}, ${esc(pg.city)}${pg.lat != null && pg.lng != null ? ` · <span class="muted" style="font-family:var(--font-m);font-size:.82rem">${pg.lat}, ${pg.lng}</span>` : ''}</p>
+          <div class="map-card">
+            <iframe class="map-frame" title="Map showing ${esc(pg.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+              src="https://maps.google.com/maps?q=${encodeURIComponent(pg.lat != null && pg.lng != null ? `${pg.lat},${pg.lng}` : `${pg.name}, ${pg.address}, ${pg.city}`)}&t=&z=16&ie=UTF8&iwloc=&output=embed"></iframe>
+            <div class="map-foot">
+              <span class="muted" style="font-size:.86rem">${icon('pin')} ${esc(pg.area)}, ${esc(pg.city)}</span>
+              <div class="map-actions">
+                <a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pg.lat != null && pg.lng != null ? `${pg.lat},${pg.lng}` : `${pg.name}, ${pg.address}, ${pg.city}`)}">Open in Google Maps</a>
+                <button class="btn btn-primary btn-sm" type="button" id="dirFromMe">${icon('pin')} Navigate from my location</button>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <div class="sec" id="reviews"><h2>Reviews</h2>
           ${pg.reviews_count ? `<div class="rev-summary"><div><div class="rev-big">${pg.rating}</div><div class="stars">${stars(Math.round(pg.rating))}</div><div class="muted" style="font-size:.85rem">${pg.reviews_count} review${pg.reviews_count > 1 ? 's' : ''}</div></div>
@@ -78,6 +93,31 @@
 
     const sb = $('#saveBtn');
     document.addEventListener('saved-changed', (e) => { if (e.detail.id === pg.id) { sb.classList.toggle('saved', e.detail.saved); $('span', sb).textContent = e.detail.saved ? 'Saved' : 'Save PG'; } });
+    const dirBtn = $('#dirFromMe');
+    if (dirBtn) dirBtn.onclick = () => {
+      const dest = encodeURIComponent(pg.lat != null && pg.lng != null ? `${pg.lat},${pg.lng}` : `${pg.name}, ${pg.address}, ${pg.city}`);
+      if (!navigator.geolocation) {
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank', 'noopener');
+        return;
+      }
+      dirBtn.disabled = true;
+      dirBtn.textContent = 'Getting location…';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          dirBtn.disabled = false;
+          dirBtn.innerHTML = `${icon('pin')} Navigate from my location`;
+          const origin = `${pos.coords.latitude},${pos.coords.longitude}`;
+          window.open(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${dest}`, '_blank', 'noopener');
+        },
+        () => {
+          dirBtn.disabled = false;
+          dirBtn.innerHTML = `${icon('pin')} Navigate from my location`;
+          toast('Location access unavailable — opening PG destination on Maps');
+          window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank', 'noopener');
+        },
+        { timeout: 6000 }
+      );
+    };
     const ob = $('#openBook'); if (ob) ob.onclick = () => bookModal('booking');
     const co = $('#contactOwner'); if (co) co.onclick = () => bookModal('inquiry');
     const wr = $('#writeReview'); if (wr) wr.onclick = reviewModal;
@@ -102,7 +142,8 @@
         <div class="row2"><div class="field"><label for="bkName">Full name</label><input id="bkName" name="name" required value="${esc(state.user.name)}"></div>
           <div class="field"><label for="bkPhone">Mobile number</label><input id="bkPhone" name="phone" type="tel" inputmode="numeric" maxlength="10" required value="${esc(state.user.phone || '')}" placeholder="10-digit number"></div></div>
         ${kind === 'booking' ? `<div class="row2"><div class="field"><label for="bkRoom">Room type</label><select id="bkRoom" name="room_type">${avail.map((r) => `<option value="${r.type}">${r.type} — ${money(r.price)}/mo</option>`).join('')}</select></div>
-          <div class="field"><label for="bkDate">Move-in date</label><input id="bkDate" name="move_in" type="date" min="${today}" required></div></div>` : ''}
+          <div class="field"><label for="bkDate">Move-in date</label><input id="bkDate" name="move_in" type="date" min="${today}" required></div></div>
+          <div class="alert info" style="margin:0">Once the owner approves your booking request, you can pay via <b>Demo UPI QR</b> from your dashboard.</div>` : ''}
         <div class="field"><label for="bkMsg">${kind === 'booking' ? 'Message (optional)' : 'Your message'}</label><textarea id="bkMsg" name="message" rows="3" maxlength="600" placeholder="${kind === 'booking' ? 'Anything the owner should know' : 'Ask about food, rules, visiting hours…'}"></textarea></div>
       </div><button class="btn btn-primary btn-block" type="submit">${kind === 'booking' ? 'Send booking request' : 'Send message'}</button></form>`,
       onMount: (m, close) => {

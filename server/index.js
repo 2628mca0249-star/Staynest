@@ -1,6 +1,7 @@
 const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
+const QRCode = require('qrcode');
 const { connect, Contact } = require('./db');
 const seed = require('./seed');
 const { roomSvg } = require('./images');
@@ -17,6 +18,7 @@ app.use(helmet({
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'https:'],
       connectSrc: ["'self'"],
+      frameSrc: ["'self'", 'https://maps.google.com', 'https://www.google.com', 'https://www.openstreetmap.org'],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
     },
@@ -28,6 +30,16 @@ app.use(loadUser);
 // generated room illustrations: /img/room/<slug>-<n>.svg
 app.get('/img/room/:name.svg', (req, res) => {
   res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(roomSvg(req.params.name));
+});
+
+// generated QR code SVG for demo UPI payments
+app.get('/api/qr', async (req, res, next) => {
+  try {
+    const text = String(req.query.text || '').trim().slice(0, 400);
+    if (!text) return res.status(400).json({ error: 'QR text is required.' });
+    const svg = await QRCode.toString(text, { type: 'svg', margin: 2, width: 220, color: { dark: '#1B2A4A', light: '#FFFFFF' } });
+    res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600').send(svg);
+  } catch (e) { next(e); }
 });
 
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
